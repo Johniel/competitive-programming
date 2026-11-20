@@ -13,15 +13,15 @@ template<typename P, typename Q> ostream& operator << (ostream& os, pair<P, Q> p
 template<typename P, typename Q> istream& operator >> (istream& is, pair<P, Q>& p);
 template<typename... Ts> ostream& operator << (ostream& os, const tuple<Ts...>& t) { os << "("; if constexpr (sizeof...(Ts) > 0) { apply([&](const Ts&... args) { ((os << args << ','), ...); }, t); } os << ")"; return os; }
 template<typename... Ts> istream& operator >> (istream& is, tuple<Ts...>& t) { apply([&](Ts&... args) { ((is >> args), ...); }, t); return is; }
-template<typename T> ostream& operator << (ostream& os, vector<T> v) { os << "("; for (auto& i: v) os << i << ","; os << ")"; return os; }
+template<typename T> ostream& operator << (ostream& os, const vector<T>& v) { os << "("; for (const auto& i: v) os << i << ","; os << ")"; return os; }
 template<typename T> istream& operator >> (istream& is, vector<T>& v) { for (auto& i: v) is >> i; return is; }
-template<typename T> ostream& operator << (ostream& os, set<T> s) { os << "set{"; for (auto& i: s) os << i << ","; os << "}"; return os; }
-template<typename K, typename V> ostream& operator << (ostream& os, map<K, V> m) { os << "map{"; for (auto& i: m) os << i << ","; os << "}"; return os; }
+template<typename T> ostream& operator << (ostream& os, const set<T>& s) { os << "set{"; for (const auto& i: s) os << i << ","; os << "}"; return os; }
+template<typename K, typename V> ostream& operator << (ostream& os, const map<K, V>& m) { os << "map{"; for (const auto& i: m) os << i << ","; os << "}"; return os; }
 template<typename E, size_t N> istream& operator >> (istream& is, array<E, N>& a) { for (auto& i: a) is >> i; return is; }
-template<typename E, size_t N> ostream& operator << (ostream& os, array<E, N>& a) { os << "[" << N << "]{"; for (auto& i: a) os << i << ","; os << "}"; return os; }
+template<typename E, size_t N> ostream& operator << (ostream& os, array<E, N>& a) { os << "[" << N << "]{"; for (const auto& i: a) os << i << ","; os << "}"; return os; }
 template<typename T> ostream& operator << (ostream& os, stack<T> s) { os << "stack{"; while (s.size()) { os << s.top() << ","; s.pop(); } os << "}"; return os; }
 template<typename T> ostream& operator << (ostream& os, queue<T> q) { os << "queue{"; while (q.size()) { os << q.front() << ","; q.pop(); } os << "}"; return os; }
-template<typename T> ostream& operator << (ostream& os, deque<T> q) { os << "deque{"; for (int i = 0; i < q.size(); ++i) os << q[i] << ","; os << "}"; return os; }
+template<typename T> ostream& operator << (ostream& os, const deque<T>& q) { os << "deque{"; for (int i = 0; i < q.size(); ++i) os << q[i] << ","; os << "}"; return os; }
 template<typename T> ostream& operator << (ostream& os, priority_queue<T> q) { os << "heap{"; while (q.size()) { os << q.top() << ","; q.pop(); } os << "}"; return os; }
 template<typename P, typename Q> ostream& operator << (ostream& os, pair<P, Q> p) { os << "(" << p.first << "," << p.second << ")"; return os; }
 template<typename P, typename Q> istream& operator >> (istream& is, pair<P, Q>& p) { is >> p.first >> p.second; return is; }
@@ -38,29 +38,21 @@ template<typename T> using vec = vector<T>;
 
 constexpr lli mod = 998244353; // 1e9 + 7;
 
-struct UnionFind {
-  vector<int> r, p;
-  UnionFind(int n): r(n, 0), p(n, -1) {}
-  bool unite(int a, int b) {
-    a = find(a);
-    b = find(b);
-    if (a == b) return false;
-    if (r[a] > r[b]) swap(a, b);
-    p[b] += p[a];
-    p[a] = b;
-    if (r[a] == r[b]) ++r[b];
-    return true;
+vec<vec<int>> cycle_decomposition(const vec<int>& p)
+{
+  const int n = p.size();
+  vec<vec<int>> cycles;
+  vec<bool> vis(n, false);
+  for (int i = 0; i < n; ++i) {
+    if (vis[i]) continue;
+    cycles.push_back({});
+    for (int j = i; !vis[j]; j = p[j]) {
+      vis[j] = true;
+      cycles.back().push_back(j);
+    }
   }
-  int find(int a) {
-    return (p[a] < 0) ? a : p[a] = find(p[a]);
-  }
-  bool same(int a, int b) {
-    return find(a) == find(b);
-  }
-  size_t size(int n) {
-    return -p.at(find(n));
-  }
-};
+  return cycles;
+}
 
 int main(int argc, char *argv[])
 {
@@ -69,20 +61,10 @@ int main(int argc, char *argv[])
     vec<int> v(n);
     cin >> v;
     each (i, v) --i;
-    UnionFind uf(n);
-    for (int i = 0; i < v.size(); ++i) {
-      uf.unite(i, v[i]);
-    }
-    for (int i = 0; i < n; ++i) {
-      uf.find(i);
-    }
-    map<int, vec<int>> m;
-    for (int i = 0; i < n; ++i) {
-      m[uf.find(i)].push_back(i);
-    }
+    vec<vec<int>> u = cycle_decomposition(v);
     lli z = 0;
-    each (k, m) {
-      lli x = k.second.size();
+    each (i, u) {
+      lli x = i.size();
       z += x * (x - 1) / 2;
     }
     cout << z << endl;
