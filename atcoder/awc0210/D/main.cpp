@@ -44,7 +44,6 @@ int main(int argc, char *argv[])
   while (cin >> n >> m >> x) {
     vec<pair<int, int>> ab(n);
     cin >> ab;
-
     const int N = 2000 + 3;
     static lli dp[N][N];
     fill(&dp[0][0], &dp[N - 1][N - 1] + 1, 0);
@@ -52,11 +51,13 @@ int main(int argc, char *argv[])
     for (int i = 0; i < ab.size(); ++i) {
       for (int j = 0; j < m; ++j) {
         auto [a, b] = ab[i];
+        a %= m;
+        b %= m;
         (dp[i + 1][(j + a) % m] += dp[i][j]) %= mod;
-        (dp[i + 1][(j - b+ m) % m] += dp[i][j]) %= mod;
+        (dp[i + 1][(j - b + m) % m] += dp[i][j]) %= mod;
       }
     }
-    cout << dp[n][x] << endl;
+    cout << dp[ab.size()][x] << endl;
   }
   return 0;
 }
